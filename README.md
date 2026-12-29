@@ -61,7 +61,7 @@ python figuras.py
 
 ## Interfaz
 
-Necesita Node 22 y el entorno `.venv` del paso anterior.
+Está hecha con Next.js 14 y React 18. Necesita Node 22 y el entorno `.venv` del paso anterior.
 
 ```
 cd interfaz
