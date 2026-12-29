@@ -57,6 +57,21 @@ Regla escrita antes de correrla. Es una sola prueba.
 python evaluar.py --vida-media 3 --salida resultados_peso_reciente
 ```
 
+### Resultado: no se recomiendan los pesos
+
+MAE relativo a la ingenua del modelo elegido en cada versión.
+
+| Serie | Selección, sin pesos | Selección, con pesos | 2025, sin pesos | 2025, con pesos |
+|---|---|---|---|---|
+| S0 Total | 1,33 (random forest) | 1,43 (random forest) | 1,82 | 2,09 |
+| S1 Estados Unidos | 1,81 (MLP) | 2,07 (gradient boosting) | 0,86 | 1,10 |
+| S2 España | 1,08 (random forest) | 1,37 (random forest) | 2,17 | 2,19 |
+| S3 Colombia | 0,71 (gradient boosting) | 0,68 (gradient boosting) | 2,21 | 2,55 |
+| S4 Chile | 0,82 (regresión lineal) | 0,76 (regresión lineal) | 1,17 | 1,39 |
+| **Promedio** | **1,15** | **1,26** | **1,65** | **1,87** |
+
+El promedio de selección sube de 1,15 a 1,26, así que se mantiene la versión sin pesos. En el corte 2022 todo el entrenamiento es anterior a marzo de 2020: los pesos no agregan datos posteriores a la pandemia, solo dan más importancia a los años de crecimiento de 2017 a 2019. Con los pesos, además, S5 sale negativo en junio de 2023 (-479), un caso que el control de publicación debe bloquear.
+
 ## Cómo ejecutarlo
 
 Python 3.13, solo CPU.
