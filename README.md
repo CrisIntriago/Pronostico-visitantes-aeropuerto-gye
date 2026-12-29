@@ -48,6 +48,8 @@ Ningún modelo supera a la ingenua en S0, S1 y S2 en la selección. Colombia y C
 Python 3.13, solo CPU.
 
 ```
+python3.13 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 pytest -q
 python evaluar.py
@@ -57,6 +59,40 @@ python figuras.py
 
 `evaluar.py --reusar` recalcula las tablas sin volver a entrenar.
 
+## Interfaz
+
+Necesita Node 22 y el entorno `.venv` del paso anterior.
+
+```
+cd interfaz
+npm install
+npm run build
+npm start
+```
+
+Se abre en http://localhost:3000. Empieza con los datos hasta diciembre de 2025 y el pronóstico de 2026 de este repositorio.
+
+1. **Cargar datos (CU1).** Se sube el ZIP `Datos_abiertos_ESI_AAAA.zip` tal como lo publica el [INEC](https://www.ecuadorencifras.gob.ec/entradas-y-salidas-internacionales/), o el CSV que trae adentro. Se puede reemplazar el último año cargado o agregar el siguiente. `datos/ejemplos/` tiene dos archivos ficticios con errores para probar el rechazo.
+2. **Pronosticar (CU2).** Vuelve a entrenar el modelo elegido de cada serie con los datos cargados.
+3. **Ver y exportar (CU3).** Muestra S0 a S5 con intervalos del 80 % y 95 % y exporta a PDF o CSV.
+
+### Cómo se comunican las partes
+
+El navegador solo habla con la API de Next.js. Los modelos son de Keras y scikit-learn, que no corren en Node, así que cada ruta que los necesita ejecuta `servicio.py` y recibe un JSON.
+
+| Ruta | Qué hace | Si no se puede |
+|---|---|---|
+| `GET /api/estado` | Datos cargados y versión del pronóstico | |
+| `DELETE /api/estado` | Vuelve a los datos del repositorio | 409 si hay otro proceso |
+| `POST /api/archivos` | Lee el archivo del INEC y actualiza las series | 422 si el archivo no sirve, 409 si hay otro proceso |
+| `POST /api/pronosticos` | Entrena los elegidos, valida y publica | 409 si el pronóstico no es válido o hay otro proceso |
+| `GET /api/resultados/{serie}` | Historia, pronóstico y comparación de modelos | 404 si no hay pronóstico |
+| `GET /api/reportes/{serie}?formato=pdf` | Reporte en `pdf` o `csv` | 404 si no hay pronóstico |
+
+- La interfaz no repite la comparación de los cinco modelos: usa los que ya eligió `evaluar.py`.
+- El archivo del INEC se borra al terminar la lectura. En `estado/` solo quedan conteos mensuales, el pronóstico y los modelos.
+- Node y Python deben estar en el mismo equipo. Con la variable `PYTHON` se indica otro intérprete.
+
 ## Archivos
 
 | Archivo | Función |
@@ -65,8 +101,13 @@ python figuras.py
 | `modelos.py` | Los cinco modelos, las líneas base y cómo se guardan |
 | `evaluar.py` | Compara los modelos en los tres cortes y elige uno por serie |
 | `pronosticar.py` | Entrena y guarda los elegidos, valida y publica el pronóstico de 2026 |
+| `cargar_inec.py` | Lee el archivo anual del INEC, lo filtra y actualiza la serie mensual |
+| `servicio.py` | Lo que la API de Next.js le pide a Python |
+| `reporte.py` | Reportes en PDF y CSV |
+| `interfaz/` | Aplicación Next.js: `app/api` es la API, `componentes` la pantalla |
 | `figuras.py` | Gráficos de resultados |
 | `experimento.ipynb` | Recorrido del experimento con tablas y gráficos |
+| `test_cargar.py`, `test_servicio.py` | Pruebas de la carga y de lo que usa la interfaz |
 | `test_proyecto.py` | Pruebas: sin fuga de información, S5 negativo, guardar y abrir modelos |
 | `preparacion_inec/` | Scripts que construyeron la serie desde los archivos anuales del INEC |
 | `resultados/` | Predicciones, métricas, hiperparámetros y pronóstico |
