@@ -122,12 +122,11 @@ def iniciar(estado):
     return resumen(estado)
 
 
-def cargar_anio(estado, archivo, nombre, situacion, publicado):
+def cargar_anio(estado, archivo, nombre):
     nueva = f"{estado}/serie_nueva.xlsx"
     informe = cargar_archivo(archivo, f"{estado}/serie.xlsx", nueva)
     os.replace(nueva, f"{estado}/serie.xlsx")
-    escribir(f"{estado}/carga.json", {"archivo": nombre, "situacion": situacion, "publicado": publicado,
-                                      "cargado": ahora(), **informe})
+    escribir(f"{estado}/carga.json", {"archivo": nombre, "cargado": ahora(), **informe})
     return resumen(estado)
 
 

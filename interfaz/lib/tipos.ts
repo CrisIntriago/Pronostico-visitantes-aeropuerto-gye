@@ -50,8 +50,6 @@ export type Resultado = {
 
 export type Carga = {
   archivo: string;
-  situacion: string;
-  publicado: string;
   cargado: string;
   anio: number;
   embudo: Record<"filas" | "entradas_gye" | "extranjeros" | "via_aerea" | "no_residentes", number>;

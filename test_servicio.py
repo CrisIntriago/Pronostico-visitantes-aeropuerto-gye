@@ -32,7 +32,7 @@ def test_inicia_con_el_pronostico_publicado(estado):
 
 
 def test_datos_nuevos_dejan_el_pronostico_sin_vigencia(estado, tmp_path):
-    r = servicio.cargar_anio(estado, archivo(tmp_path / "a.csv", 2026), "a.csv", "provisional", "")
+    r = servicio.cargar_anio(estado, archivo(tmp_path / "a.csv", 2026), "a.csv")
     assert r["ultimo_mes"] == "2026-12"
     assert not r["pronostico"]["vigente"]
 
@@ -40,7 +40,7 @@ def test_datos_nuevos_dejan_el_pronostico_sin_vigencia(estado, tmp_path):
 def test_un_archivo_invalido_conserva_el_estado(estado, tmp_path):
     antes = servicio.resumen(estado)
     with pytest.raises(ArchivoInvalido):
-        servicio.cargar_anio(estado, archivo(tmp_path / "a.csv", 2026, quitar=["nac_migr"]), "a.csv", "provisional", "")
+        servicio.cargar_anio(estado, archivo(tmp_path / "a.csv", 2026, quitar=["nac_migr"]), "a.csv")
     assert servicio.resumen(estado) == antes
 
 
