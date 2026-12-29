@@ -76,6 +76,8 @@ Se abre en http://localhost:3000. Empieza con los datos hasta diciembre de 2025 
 2. **Pronosticar (CU2).** Vuelve a entrenar el modelo elegido de cada serie con los datos cargados.
 3. **Ver y exportar (CU3).** Muestra S0 a S5 con intervalos del 80 % y 95 % y exporta a PDF o CSV.
 
+Hay un solo actor, el analista de sistema, y la pantalla tiene solo estas tres actividades. Para volver a los datos del repositorio, borra la carpeta `estado/`.
+
 ### Cómo se comunican las partes
 
 El navegador solo habla con la API de Next.js. Los modelos son de Keras y scikit-learn, que no corren en Node, así que cada ruta que los necesita ejecuta `servicio.py` y recibe un JSON.
@@ -83,7 +85,6 @@ El navegador solo habla con la API de Next.js. Los modelos son de Keras y scikit
 | Ruta | Qué hace | Si no se puede |
 |---|---|---|
 | `GET /api/estado` | Datos cargados y versión del pronóstico | |
-| `DELETE /api/estado` | Vuelve a los datos del repositorio | 409 si hay otro proceso |
 | `POST /api/archivos` | Lee el archivo del INEC y actualiza las series | 422 si el archivo no sirve, 409 si hay otro proceso |
 | `POST /api/pronosticos` | Entrena los elegidos, valida y publica | 409 si el pronóstico no es válido o hay otro proceso |
 | `GET /api/resultados/{serie}` | Historia, pronóstico y comparación de modelos | 404 si no hay pronóstico |

@@ -29,7 +29,7 @@ export default function Emision({ estado, bloqueado, ocupar, alCambiar }: Props)
 
   return (
     <section className="tarjeta" aria-labelledby="titulo-emision">
-      <h2 id="titulo-emision">Pronóstico</h2>
+      <h2 id="titulo-emision">2. Pronosticar</h2>
       {pronostico && !pronostico.vigente ? (
         <p className="aviso">Los datos cambiaron. El pronóstico que ves es de los datos anteriores.</p>
       ) : (
@@ -40,7 +40,6 @@ export default function Emision({ estado, bloqueado, ocupar, alCambiar }: Props)
       </button>
       {entrenando && <p className="tenue" role="status">Se entrena el modelo elegido de cada serie. Tarda menos de un minuto.</p>}
       {error && <p className="error" role="alert">{error} No se publicó un pronóstico nuevo.</p>}
-      {pronostico && <p className="tenue">Versión {pronostico.version}</p>}
     </section>
   );
 }

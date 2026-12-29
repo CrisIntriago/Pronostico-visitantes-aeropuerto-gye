@@ -64,8 +64,11 @@ export default function Pagina() {
   return (
     <>
       <header>
-        <h1>Pronóstico de entradas por Guayaquil</h1>
-        <p>Extranjeros no residentes, aeropuerto José Joaquín de Olmedo</p>
+        <div>
+          <h1>Pronóstico de entradas por Guayaquil</h1>
+          <p>Extranjeros no residentes, aeropuerto José Joaquín de Olmedo</p>
+        </div>
+        <p>Analista de sistema</p>
       </header>
       <div className="cuerpo">
         <aside>
@@ -73,6 +76,7 @@ export default function Pagina() {
           {estado && <Emision estado={estado} bloqueado={bloqueado} ocupar={ocupar} alCambiar={fijarEstado} />}
         </aside>
         <main>
+          <h2>3. Ver y exportar resultados</h2>
           <nav aria-label="Serie">
             {SERIES.map(([s, nombre]) => (
               <button key={s} aria-pressed={s === id} onClick={() => elegirSerie(s)}>
@@ -86,7 +90,7 @@ export default function Pagina() {
             <>
               <section className="tarjeta">
                 <div className="encabezado">
-                  <h2>{serie.nombre}, abril a diciembre de {resultado.corte + 1}</h2>
+                  <h3>{serie.nombre}, abril a diciembre de {resultado.corte + 1}</h3>
                   <div className="acciones">
                     {["pdf", "csv"].map((f) => (
                       <button key={f} className="secundario" disabled={!!exportando} onClick={() => exportar(f)}>
@@ -128,8 +132,8 @@ export default function Pagina() {
                 <Grafico serie={serie} rupturas={resultado.rupturas} anios={anios} />
                 <TablaPronostico serie={serie} corte={resultado.corte} />
               </section>
-              <section className="tarjeta">
-                <h2>Comparación de modelos</h2>
+              <details className="tarjeta">
+                <summary>{id === "S5" ? "Cómo se calcula el resto" : "Por qué se eligió este modelo"}</summary>
                 <p>
                   {id === "S5"
                     ? "El resto se calcula como el total menos las cuatro nacionalidades, así las series siempre suman."
@@ -137,9 +141,9 @@ export default function Pagina() {
                   Un valor menor que 1 significa menos error que repetir el mismo mes del año anterior.
                 </p>
                 <TablaModelos serie={serie} />
-              </section>
+              </details>
               <footer>
-                <h2>Antes de usar estas cifras</h2>
+                <h3>Antes de usar estas cifras</h3>
                 <ul>{resultado.advertencias.map((a) => <li key={a}>{a}</li>)}</ul>
                 <p>Fuente: {resultado.fuente}. Versión {resultado.version}, generada el {resultado.generado}.</p>
               </footer>
