@@ -37,7 +37,7 @@ def grupo_h(h):
 
 
 def correr(tarea):
-    ruta, ser, nombre, p, anio = tarea
+    ruta, ser, nombre, p, anio, vida_media = tarea
     tf.config.threading.set_intra_op_parallelism_threads(1)
     tf.config.threading.set_inter_op_parallelism_threads(1)
     inicio = time.time()
@@ -48,16 +48,16 @@ def correr(tarea):
         log_hat = predecir_referencia(nombre, prueba)
     else:
         tabla = s.entrenamiento(diciembre(anio))
-        modelo, epocas = entrenar(nombre, p, tabla)
+        modelo, epocas = entrenar(nombre, p, tabla, vida_media)
         log_hat, filas = predecir_log(modelo, prueba), len(tabla)
     return prueba[["mes", "h", "y"]].assign(
         serie=ser, modelo=nombre, hiper=json.dumps(p), origen=anio, yhat=np.exp(log_hat),
         epocas=epocas, filas=filas, segundos=round(time.time() - inicio, 1))
 
 
-def todas_las_predicciones(ruta):
+def todas_las_predicciones(ruta, vida_media=None):
     configs = [(n, p) for n, r in REJILLAS.items() for p in r] + [(n, {}) for n in REFERENCIAS]
-    tareas = [(ruta, ser, n, p, a) for n, p in configs for ser in SERIES for a in ORIGENES]
+    tareas = [(ruta, ser, n, p, a, vida_media) for n, p in configs for ser in SERIES for a in ORIGENES]
     partes = []
     with multiprocessing.get_context("spawn").Pool(min(4, os.cpu_count())) as pool:
         for i, d in enumerate(pool.imap_unordered(correr, tareas), 1):
@@ -154,6 +154,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--datos", default=DATOS)
     ap.add_argument("--salida", default="resultados")
+    ap.add_argument("--vida-media", type=float, default=None)
     ap.add_argument("--reusar", action="store_true")
     a = ap.parse_args()
     os.makedirs(a.salida, exist_ok=True)
@@ -161,7 +162,7 @@ def main():
 
     crudo = f"{a.salida}/predicciones_todas.csv"
     if not a.reusar:
-        todas_las_predicciones(a.datos).to_csv(crudo, index=False)
+        todas_las_predicciones(a.datos, a.vida_media).to_csv(crudo, index=False)
     todas = pd.read_csv(crudo)
 
     hiper = pd.concat([elegir_hiper(todas, c) for c in CORTES + [CORTE_EMISION]], ignore_index=True)

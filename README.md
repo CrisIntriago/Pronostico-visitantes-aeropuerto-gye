@@ -43,6 +43,20 @@ Error (MAE) del modelo elegido dividido para el de la ingenua. Menor que 1 signi
 
 Ningún modelo supera a la ingenua en S0, S1 y S2 en la selección. Colombia y Chile sí la superan, pero no lo sostienen en 2025.
 
+## Prueba de más peso a los años recientes
+
+Regla escrita antes de correrla. Es una sola prueba.
+
+- **Motivo:** en S0 el modelo elegido sobrestima 2023 y 2024. La causa probable es que aprende sobre todo de años anteriores a la pandemia.
+- **Cambio:** cada fila pesa la mitad por cada 3 años de antigüedad de su mes objetivo. El valor de 3 años se fija de antemano y no se ajusta.
+- **Lo demás no cambia:** mismos cinco modelos, opciones de hiperparámetros, cortes y forma de elegir.
+- **Criterio:** se compara el promedio, en S0 a S4, del MAE relativo a la ingenua del modelo elegido en los 18 meses de selección. Los pesos se recomiendan solo si ese promedio baja, y para todas las series a la vez.
+- **2025 se reporta en las dos versiones, pero no decide.** Ya se conocía al diseñar esta prueba.
+
+```
+python evaluar.py --vida-media 3 --salida resultados_peso_reciente
+```
+
 ## Cómo ejecutarlo
 
 Python 3.13, solo CPU.

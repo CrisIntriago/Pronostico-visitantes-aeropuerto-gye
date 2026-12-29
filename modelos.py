@@ -7,6 +7,7 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 import joblib
 import keras
 import numpy as np
+import pandas as pd
 import tensorflow as tf
 from keras import layers, regularizers
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
@@ -21,6 +22,25 @@ EPOCAS_MAX = 1000
 PACIENCIA = 30
 LOTE = 32
 FRACCION_VALIDACION = 0.15
+
+
+class KnnPonderado(KNeighborsRegressor):
+    def fit(self, x, y, sample_weight=None):
+        self.pesos_ = np.ones(len(y)) if sample_weight is None else np.asarray(sample_weight)
+        self.y_ = np.asarray(y)
+        return super().fit(x, y)
+
+    def predict(self, x):
+        vecinos = self.kneighbors(x, return_distance=False)
+        return np.average(self.y_[vecinos], axis=1, weights=self.pesos_[vecinos])
+
+
+def pesos_recientes(tabla, vida_media):
+    if vida_media is None:
+        return np.ones(len(tabla))
+    meses = pd.PeriodIndex(tabla["mes"], freq="M").asi8
+    pesos = 0.5 ** ((meses.max() - meses) / (12 * vida_media))
+    return pesos / pesos.mean()
 
 
 def rejilla(**opciones):
@@ -44,10 +64,11 @@ def separar_por_tiempo(tabla):
     return tabla[tabla["mes"] < inicio], tabla[tabla["mes"] >= inicio]
 
 
-def lotes(tabla, mezclar):
+def lotes(tabla, mezclar, vida_media=None):
     x = tabla[VARIABLES].to_numpy("float32")
     z = tabla["z"].to_numpy("float32")
-    d = tf.data.Dataset.from_tensor_slices((x, z)).cache()
+    w = pesos_recientes(tabla, vida_media).astype("float32")
+    d = tf.data.Dataset.from_tensor_slices((x, z) if vida_media is None else (x, z, w)).cache()
     if mezclar:
         d = d.shuffle(len(tabla), seed=SEMILLA)
     return d.batch(LOTE if mezclar else 256)
@@ -67,29 +88,32 @@ def construir_red(p, tabla):
     return red
 
 
-def entrenar_red(p, tabla):
+def entrenar_red(p, tabla, vida_media=None):
     entren, valid = separar_por_tiempo(tabla)
     parar = keras.callbacks.EarlyStopping(monitor="val_loss", patience=PACIENCIA)
-    hist = construir_red(p, entren).fit(lotes(entren, True), validation_data=lotes(valid, False),
+    hist = construir_red(p, entren).fit(lotes(entren, True, vida_media), validation_data=lotes(valid, False),
                                         epochs=EPOCAS_MAX, shuffle=False, callbacks=[parar], verbose=0)
     epocas = int(np.argmin(hist.history["val_loss"])) + 1
     red = construir_red(p, tabla)
-    red.fit(lotes(tabla, True), epochs=epocas, shuffle=False, verbose=0)
+    red.fit(lotes(tabla, True, vida_media), epochs=epocas, shuffle=False, verbose=0)
     return red, epocas
 
 
 def construir_sklearn(nombre, p):
     if nombre == "kNN":
-        return make_pipeline(StandardScaler(), KNeighborsRegressor(**p))
+        return make_pipeline(StandardScaler(), KnnPonderado(**p))
     if nombre == "RandomForest":
         return RandomForestRegressor(random_state=SEMILLA, **p)
     return GradientBoostingRegressor(random_state=SEMILLA, **p)
 
 
-def entrenar(nombre, p, tabla):
+def entrenar(nombre, p, tabla, vida_media=None):
     if nombre in EN_KERAS:
-        return entrenar_red(p, tabla)
-    return construir_sklearn(nombre, p).fit(tabla[VARIABLES].to_numpy(), tabla["z"].to_numpy()), None
+        return entrenar_red(p, tabla, vida_media)
+    modelo = construir_sklearn(nombre, p)
+    paso = "knnponderado__sample_weight" if nombre == "kNN" else "sample_weight"
+    pesos = {} if vida_media is None else {paso: pesos_recientes(tabla, vida_media)}
+    return modelo.fit(tabla[VARIABLES].to_numpy(), tabla["z"].to_numpy(), **pesos), None
 
 
 def predecir_log(modelo, tabla):

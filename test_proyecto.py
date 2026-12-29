@@ -1,10 +1,12 @@
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.neighbors import KNeighborsRegressor
 
 from datos import Serie, cargar, es_pandemia
 from evaluar import DATOS, diciembre
-from modelos import REJILLAS, abrir, entrenar, guardar, predecir_log, separar_por_tiempo
+from modelos import (REJILLAS, KnnPonderado, abrir, entrenar, guardar, pesos_recientes, predecir_log,
+                     separar_por_tiempo)
 from pronosticar import PronosticoInvalido, validar
 
 
@@ -59,3 +61,16 @@ def test_guardar_y_abrir_da_lo_mismo(datos, tmp_path, nombre):
     guardar(modelo, {}, tmp_path)
     otro, _ = abrir(tmp_path)
     np.testing.assert_allclose(predecir_log(modelo, prueba), predecir_log(otro, prueba), rtol=1e-6)
+
+
+def test_pesos_recientes(datos):
+    tabla = Serie(datos["S0"]).entrenamiento(diciembre(2024))
+    w = pd.Series(pesos_recientes(tabla, 3), index=tabla.mes).groupby(level=0).first()
+    assert w[pd.Period("2024-12", "M")] / w[pd.Period("2018-12", "M")] == pytest.approx(4)
+    assert (pesos_recientes(tabla, None) == 1).all()
+
+
+def test_knn_ponderado_sin_pesos_es_knn(datos):
+    x = np.random.default_rng(42).normal(size=(60, 3))
+    normal = KNeighborsRegressor(n_neighbors=5).fit(x, x[:, 0]).predict(x[:10])
+    np.testing.assert_allclose(KnnPonderado(n_neighbors=5).fit(x, x[:, 0]).predict(x[:10]), normal)
