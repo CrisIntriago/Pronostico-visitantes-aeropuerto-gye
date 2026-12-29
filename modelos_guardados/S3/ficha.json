@@ -1,0 +1,34 @@
+{
+  "serie": "S3",
+  "nombre": "Colombia",
+  "modelo": "GradientBoosting",
+  "hiperparametros": {
+    "n_estimators": 100,
+    "max_depth": 2,
+    "learning_rate": 0.05
+  },
+  "epocas": null,
+  "corte": "2025-12",
+  "variables": [
+    "h",
+    "mes_sin",
+    "mes_cos",
+    "s12",
+    "sprom",
+    "ult3"
+  ],
+  "objetivo": "log(y) - log(nivel de 12 meses)",
+  "normalizacion": "no necesita",
+  "filas_entrenamiento": 972,
+  "semilla": 42,
+  "datos_sha256": "e6d6b5013e53797bf0d5cb965c2e71e35187280e121350e3e3cece9db84ca4c1",
+  "MAE_seleccion": 266.2,
+  "supera_ingenua_en_seleccion": true,
+  "versiones": {
+    "python": "3.13.18",
+    "tensorflow": "2.22.0",
+    "keras": "3.16.0",
+    "scikit-learn": "1.10.0"
+  },
+  "archivo": "modelo.joblib"
+}

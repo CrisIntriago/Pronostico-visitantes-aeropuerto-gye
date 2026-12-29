@@ -28,6 +28,21 @@ Una versión anterior del proyecto ya había mostrado resultados de 2025 y de al
 
 Las redes buscan el número de épocas con el 15 % más reciente del entrenamiento (parada temprana, paciencia 30, máximo 1000) y luego se entrenan con el 100 % durante esas épocas.
 
+## Resultados
+
+Error (MAE) del modelo elegido dividido para el de la ingenua. Menor que 1 significa que le gana.
+
+| Serie | Elegido | Selección, 18 meses | Prueba 2025, 9 meses |
+|---|---|---|---|
+| S0 Total | Random forest | 1,33 | 1,82 |
+| S1 Estados Unidos | MLP | 1,81 | 0,86 |
+| S2 España | Random forest | 1,08 | 2,17 |
+| S3 Colombia | Gradient boosting | 0,71 | 2,21 |
+| S4 Chile | Regresión lineal | 0,82 | 1,17 |
+| S5 Resto | Resta | 2,36 | 3,03 |
+
+Ningún modelo supera a la ingenua en S0, S1 y S2 en la selección. Colombia y Chile sí la superan, pero no lo sostienen en 2025.
+
 ## Cómo ejecutarlo
 
 Python 3.13, solo CPU.

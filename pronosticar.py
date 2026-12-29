@@ -1,7 +1,6 @@
 import argparse
 import hashlib
 import json
-import os
 import platform
 
 import keras
@@ -22,10 +21,8 @@ class PronosticoInvalido(Exception):
 def validar(pron):
     if pron.duplicated(["serie", "mes"]).any() or set(pron.groupby("serie").size()) != {9} or pron.serie.nunique() != 6:
         raise PronosticoInvalido("Cada serie S0 a S5 debe tener nueve meses, de abril a diciembre.")
-    if not np.isfinite(pron[["yhat", "li80", "ls80", "li95", "ls95"]]).all().all():
-        negativos = pron[(pron.serie == "S5") & (pron.yhat < 0)]
-        if negativos.empty:
-            raise PronosticoInvalido("Hay valores vacíos o infinitos.")
+    if not np.isfinite(pron[["yhat", "li80", "ls80", "li95", "ls95"]].to_numpy()).all():
+        raise PronosticoInvalido("Hay valores vacíos o infinitos.")
     malos = pron[pron.yhat < 0]
     if not malos.empty:
         detalle = "; ".join(f"{r.serie} {r.mes}: {r.yhat:.0f}" for r in malos.itertuples())
@@ -83,6 +80,7 @@ def main():
     validar(pron)
 
     version = f"{corte}-12_" + hashlib.sha256(json.dumps(fichas, sort_keys=True).encode()).hexdigest()[:8]
+    pron["mes"] = pron.mes.astype(str)
     pron["nombre"] = pron.serie.map(NOMBRES)
     pron["version"] = version
     pron["aviso"] = pron.serie.map(lambda s: "" if s == "S5" or sel.supera_ingenua[s]
@@ -96,5 +94,4 @@ def main():
 
 
 if __name__ == "__main__":
-    os.makedirs("modelos_guardados", exist_ok=True)
     main()
