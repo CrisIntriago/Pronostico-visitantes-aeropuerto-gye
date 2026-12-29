@@ -15,7 +15,7 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "incremental": true,
-    "jsx": "react-jsx",
+    "jsx": "preserve",
     "plugins": [
       {
         "name": "next"
