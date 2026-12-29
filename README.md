@@ -1,0 +1,62 @@
+# Pronóstico de entradas de extranjeros no residentes por el aeropuerto de Guayaquil
+
+Proyecto de Inteligencia Artificial (CCPG1044, ESPOL). Pronostica las entradas mensuales de abril a diciembre del año siguiente con los datos del INEC publicados hasta diciembre, para el total (S0), cuatro nacionalidades (S1 Estados Unidos, S2 España, S3 Colombia, S4 Chile) y el resto (S5 = S0 menos S1 a S4).
+
+## Modelos
+
+| Modelo | Herramienta | Hiperparámetros que se prueban |
+|---|---|---|
+| Regresión lineal | Keras | L2 o L1 con 0,0001 y 0,01 |
+| kNN | scikit-learn | k = 5, 10, 20 |
+| Random forest | scikit-learn | 300 árboles, profundidad 4 u 8, mínimo 5 filas por hoja |
+| Gradient boosting | scikit-learn | 100 o 300 árboles, profundidad 2 o 3, tasa 0,05 |
+| MLP | Keras | capas (16) o (32, 16), L2 0,0001 o 0,01 |
+
+Líneas base: ingenua estacional (mismo mes del año anterior) y promedio del mismo mes.
+
+## Regla de selección
+
+Se fijó antes de correr esta comparación.
+
+1. En cada corte, los hiperparámetros se eligen por el menor MAE en años anteriores al corte.
+2. En cada serie se elige el modelo con menor MAE en los 18 meses de prueba de los cortes 2022 y 2023.
+3. El corte 2024, que se prueba en 2025, solo evalúa el modelo ya elegido.
+4. Las líneas base no compiten. Si el elegido no supera a la ingenua, el pronóstico se publica con un aviso.
+5. S5 no tiene modelo. Si S1 a S4 suman más que S0 en algún mes, el pronóstico no se publica.
+
+Una versión anterior del proyecto ya había mostrado resultados de 2025 y de algunos de estos modelos, así que 2025 no es una prueba totalmente independiente.
+
+Las redes buscan el número de épocas con el 15 % más reciente del entrenamiento (parada temprana, paciencia 30, máximo 1000) y luego se entrenan con el 100 % durante esas épocas.
+
+## Cómo ejecutarlo
+
+Python 3.13, solo CPU.
+
+```
+pip install -r requirements.txt
+pytest -q
+python evaluar.py
+python pronosticar.py
+python figuras.py
+```
+
+`evaluar.py --reusar` recalcula las tablas sin volver a entrenar.
+
+## Archivos
+
+| Archivo | Función |
+|---|---|
+| `datos.py` | Lee la serie mensual y arma la tabla de variables |
+| `modelos.py` | Los cinco modelos, las líneas base y cómo se guardan |
+| `evaluar.py` | Compara los modelos en los tres cortes y elige uno por serie |
+| `pronosticar.py` | Entrena y guarda los elegidos, valida y publica el pronóstico de 2026 |
+| `figuras.py` | Gráficos de resultados |
+| `experimento.ipynb` | Recorrido del experimento con tablas y gráficos |
+| `test_proyecto.py` | Pruebas: sin fuga de información, S5 negativo, guardar y abrir modelos |
+| `preparacion_inec/` | Scripts que construyeron la serie desde los archivos anuales del INEC |
+| `resultados/` | Predicciones, métricas, hiperparámetros y pronóstico |
+| `modelos_guardados/` | Modelo y ficha de cada serie |
+
+## Datos
+
+INEC, Registro Estadístico de Entradas y Salidas Internacionales 2012–2025, licencia CC BY 4.0. Se usan solo conteos mensuales. Cuentan movimientos de entrada, no personas.
